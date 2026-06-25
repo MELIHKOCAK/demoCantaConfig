@@ -17,7 +17,7 @@ export function InfoPanel() {
   ];
 
   return (
-    <div className="h-full flex flex-col bg-slate-900/80 backdrop-blur-xl border-l border-white/5 p-4">
+    <div className="h-full w-full flex flex-col bg-slate-900/80 backdrop-blur-xl border-l border-white/5 p-4">
       <div className="mb-4">
         <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-1">Konfigürasyon</h2>
         <p className="text-[10px] text-slate-600">Mevcut seçimler</p>

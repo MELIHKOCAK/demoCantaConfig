@@ -1,10 +1,9 @@
-import React, { useRef, useEffect, useCallback } from 'react';
+import React, { useRef, useEffect, useCallback, useState } from 'react';
 import { Stage, Layer, Group, Path, Circle, Image as KonvaImage, Line, Transformer } from 'react-konva';
 import useConfiguratorStore from '../store/configuratorStore';
 import BAG_MODELS from '../data/bagModels';
 
-// SVG path → Konva Path dönüştürücü yardımcısı
-// Çanta modelinin viewBox koordinatlarını canvas koordinatlarına ölçekliyoruz
+// ─── Çanta katmanı ────────────────────────────────────────────────────────────
 function BagLayer({ model, bagColor, scale, offsetX, offsetY }) {
   const { body, base, top, foldLine, holeLeft, holeRight } = model;
 
@@ -13,10 +12,8 @@ function BagLayer({ model, bagColor, scale, offsetX, offsetY }) {
   const tx = offsetX;
   const ty = offsetY;
 
-  // Renk türetmeleri
-  const mainColor = bagColor.hex;
-  const darkColor = bagColor.dark;
-  const lightColor = bagColor.light;
+  const mainColor  = bagColor.hex;
+  const darkColor  = bagColor.dark;
 
   return (
     <Group>
@@ -26,10 +23,7 @@ function BagLayer({ model, bagColor, scale, offsetX, offsetY }) {
         fill={mainColor}
         stroke={darkColor}
         strokeWidth={1.5}
-        scaleX={sx}
-        scaleY={sy}
-        x={tx}
-        y={ty}
+        scaleX={sx} scaleY={sy} x={tx} y={ty}
         shadowColor="rgba(0,0,0,0.25)"
         shadowBlur={12}
         shadowOffsetY={6}
@@ -40,10 +34,7 @@ function BagLayer({ model, bagColor, scale, offsetX, offsetY }) {
         fill={darkColor}
         stroke={darkColor}
         strokeWidth={1}
-        scaleX={sx}
-        scaleY={sy}
-        x={tx}
-        y={ty}
+        scaleX={sx} scaleY={sy} x={tx} y={ty}
       />
       {/* Alt katlama */}
       <Path
@@ -51,10 +42,7 @@ function BagLayer({ model, bagColor, scale, offsetX, offsetY }) {
         fill={darkColor}
         stroke={darkColor}
         strokeWidth={0.5}
-        scaleX={sx}
-        scaleY={sy}
-        x={tx}
-        y={ty}
+        scaleX={sx} scaleY={sy} x={tx} y={ty}
         opacity={0.6}
       />
       {/* Katlama çizgileri */}
@@ -64,111 +52,59 @@ function BagLayer({ model, bagColor, scale, offsetX, offsetY }) {
         stroke={darkColor}
         strokeWidth={0.8}
         opacity={0.4}
-        scaleX={sx}
-        scaleY={sy}
-        x={tx}
-        y={ty}
+        scaleX={sx} scaleY={sy} x={tx} y={ty}
       />
       {/* İp delikleri */}
       <Circle
-        x={holeLeft.cx * sx + tx}
-        y={holeLeft.cy * sy + ty}
+        x={holeLeft.cx * sx + tx}  y={holeLeft.cy * sy + ty}
         radius={holeLeft.r * sx}
-        fill={darkColor}
-        stroke={darkColor}
-        strokeWidth={1}
+        fill={darkColor} stroke={darkColor} strokeWidth={1}
       />
       <Circle
-        x={holeRight.cx * sx + tx}
-        y={holeRight.cy * sy + ty}
+        x={holeRight.cx * sx + tx} y={holeRight.cy * sy + ty}
         radius={holeRight.r * sx}
-        fill={darkColor}
-        stroke={darkColor}
-        strokeWidth={1}
+        fill={darkColor} stroke={darkColor} strokeWidth={1}
       />
-      {/* Hafif parlaklık efekti */}
+      {/* Hafif parlaklık */}
       <Path
         data={body.d}
         fill="white"
         opacity={0.06}
-        scaleX={sx}
-        scaleY={sy}
-        x={tx}
-        y={ty}
+        scaleX={sx} scaleY={sy} x={tx} y={ty}
         listening={false}
       />
     </Group>
   );
 }
 
+// ─── İp katmanı ───────────────────────────────────────────────────────────────
 function RopeLayer({ ropeModel, ropeColor, bagModel, scale, offsetX, offsetY }) {
   const sx = scale;
   const sy = scale;
   const tx = offsetX;
   const ty = offsetY;
-
   const color = ropeColor.hex;
 
-  // IP için basit çizgi çizimi (SVG path konva Path ile)
-  // Sol ip — çanta sol deliğinden yukarı uzanır
-  const lx = bagModel.ropeAttachLeft.x * sx + tx;
-  const ly = bagModel.ropeAttachLeft.y * sy + ty;
+  const lx = bagModel.ropeAttachLeft.x  * sx + tx;
+  const ly = bagModel.ropeAttachLeft.y  * sy + ty;
   const rx = bagModel.ropeAttachRight.x * sx + tx;
-  const ry = bagModel.ropeAttachRight.y * sy + ty;
 
-  const ropeHeight = 90 * sy; // yukarı ne kadar uzandığı
+  const ropeHeight = 90 * sy;
 
   if (ropeModel.id === 'serit') {
-    // Düz şerit
     return (
       <Group>
-        {/* Sol ip */}
-        <Line
-          points={[lx - 4 * sx, ly, lx - 4 * sx, ly - ropeHeight]}
-          stroke={color}
-          strokeWidth={9 * sx}
-          lineCap="round"
-        />
-        <Line
-          points={[lx - 4 * sx, ly, lx - 4 * sx, ly - ropeHeight]}
-          stroke="rgba(255,255,255,0.18)"
-          strokeWidth={3 * sx}
-          lineCap="round"
-        />
-        {/* Sağ ip */}
-        <Line
-          points={[rx + 4 * sx, ly, rx + 4 * sx, ly - ropeHeight]}
-          stroke={color}
-          strokeWidth={9 * sx}
-          lineCap="round"
-        />
-        <Line
-          points={[rx + 4 * sx, ly, rx + 4 * sx, ly - ropeHeight]}
-          stroke="rgba(255,255,255,0.18)"
-          strokeWidth={3 * sx}
-          lineCap="round"
-        />
-        {/* Tutma kısmı */}
-        <Line
-          points={[lx - 4 * sx, ly - ropeHeight, rx + 4 * sx, ly - ropeHeight]}
-          stroke={color}
-          strokeWidth={10 * sx}
-          lineCap="round"
-          tension={0.4}
-        />
-        <Line
-          points={[lx - 4 * sx, ly - ropeHeight, rx + 4 * sx, ly - ropeHeight]}
-          stroke="rgba(255,255,255,0.18)"
-          strokeWidth={3 * sx}
-          lineCap="round"
-          tension={0.4}
-        />
+        <Line points={[lx - 4*sx, ly, lx - 4*sx, ly - ropeHeight]} stroke={color} strokeWidth={9*sx} lineCap="round" />
+        <Line points={[lx - 4*sx, ly, lx - 4*sx, ly - ropeHeight]} stroke="rgba(255,255,255,0.18)" strokeWidth={3*sx} lineCap="round" />
+        <Line points={[rx + 4*sx, ly, rx + 4*sx, ly - ropeHeight]} stroke={color} strokeWidth={9*sx} lineCap="round" />
+        <Line points={[rx + 4*sx, ly, rx + 4*sx, ly - ropeHeight]} stroke="rgba(255,255,255,0.18)" strokeWidth={3*sx} lineCap="round" />
+        <Line points={[lx - 4*sx, ly - ropeHeight, rx + 4*sx, ly - ropeHeight]} stroke={color} strokeWidth={10*sx} lineCap="round" tension={0.4} />
+        <Line points={[lx - 4*sx, ly - ropeHeight, rx + 4*sx, ly - ropeHeight]} stroke="rgba(255,255,255,0.18)" strokeWidth={3*sx} lineCap="round" tension={0.4} />
       </Group>
     );
   }
 
   if (ropeModel.id === 'burgu') {
-    // Spiral çizgiler — zig-zag ile simüle
     const steps = 8;
     const leftPoints = [];
     const rightPoints = [];
@@ -181,31 +117,18 @@ function RopeLayer({ ropeModel, ropeColor, bagModel, scale, offsetX, offsetY }) 
     }
     return (
       <Group>
-        <Line points={leftPoints} stroke={color} strokeWidth={5 * sx} lineCap="round" lineJoin="round" tension={0.5} />
-        <Line points={leftPoints} stroke="rgba(255,255,255,0.2)" strokeWidth={2 * sx} lineCap="round" tension={0.5} />
-        <Line points={rightPoints} stroke={color} strokeWidth={5 * sx} lineCap="round" lineJoin="round" tension={0.5} />
-        <Line points={rightPoints} stroke="rgba(255,255,255,0.2)" strokeWidth={2 * sx} lineCap="round" tension={0.5} />
-        {/* Handle */}
-        <Line
-          points={[lx, ly - ropeHeight, lx + (rx - lx) * 0.5, ly - ropeHeight - 40 * sy, rx, ly - ropeHeight]}
-          stroke={color}
-          strokeWidth={7 * sx}
-          tension={0.5}
-          lineCap="round"
-        />
-        <Line
-          points={[lx, ly - ropeHeight, lx + (rx - lx) * 0.5, ly - ropeHeight - 40 * sy, rx, ly - ropeHeight]}
-          stroke="rgba(255,255,255,0.2)"
-          strokeWidth={2.5 * sx}
-          tension={0.5}
-          lineCap="round"
-        />
+        <Line points={leftPoints}  stroke={color} strokeWidth={5*sx} lineCap="round" lineJoin="round" tension={0.5} />
+        <Line points={leftPoints}  stroke="rgba(255,255,255,0.2)" strokeWidth={2*sx} lineCap="round" tension={0.5} />
+        <Line points={rightPoints} stroke={color} strokeWidth={5*sx} lineCap="round" lineJoin="round" tension={0.5} />
+        <Line points={rightPoints} stroke="rgba(255,255,255,0.2)" strokeWidth={2*sx} lineCap="round" tension={0.5} />
+        <Line points={[lx, ly - ropeHeight, lx + (rx-lx)*0.5, ly - ropeHeight - 40*sy, rx, ly - ropeHeight]} stroke={color} strokeWidth={7*sx} tension={0.5} lineCap="round" />
+        <Line points={[lx, ly - ropeHeight, lx + (rx-lx)*0.5, ly - ropeHeight - 40*sy, rx, ly - ropeHeight]} stroke="rgba(255,255,255,0.2)" strokeWidth={2.5*sx} tension={0.5} lineCap="round" />
       </Group>
     );
   }
 
-  // Bükümlü ip (wave/sinusoidal)
-  const leftWavePoints = [];
+  // Bükümlü ip
+  const leftWavePoints  = [];
   const rightWavePoints = [];
   const waveSteps = 14;
   for (let i = 0; i <= waveSteps; i++) {
@@ -217,34 +140,51 @@ function RopeLayer({ ropeModel, ropeColor, bagModel, scale, offsetX, offsetY }) 
   }
   return (
     <Group>
-      <Line points={leftWavePoints} stroke={color} strokeWidth={7 * sx} lineCap="round" tension={0.3} />
-      <Line points={leftWavePoints} stroke="rgba(255,255,255,0.22)" strokeWidth={2.5 * sx} lineCap="round" tension={0.3} />
-      <Line points={rightWavePoints} stroke={color} strokeWidth={7 * sx} lineCap="round" tension={0.3} />
-      <Line points={rightWavePoints} stroke="rgba(255,255,255,0.22)" strokeWidth={2.5 * sx} lineCap="round" tension={0.3} />
-      {/* Handle */}
-      <Line
-        points={[lx, ly - ropeHeight, lx + (rx - lx) * 0.5, ly - ropeHeight - 35 * sy, rx, ly - ropeHeight]}
-        stroke={color}
-        strokeWidth={8 * sx}
-        tension={0.5}
-        lineCap="round"
-      />
-      <Line
-        points={[lx, ly - ropeHeight, lx + (rx - lx) * 0.5, ly - ropeHeight - 35 * sy, rx, ly - ropeHeight]}
-        stroke="rgba(255,255,255,0.22)"
-        strokeWidth={2.5 * sx}
-        tension={0.5}
-        lineCap="round"
-      />
+      <Line points={leftWavePoints}  stroke={color} strokeWidth={7*sx} lineCap="round" tension={0.3} />
+      <Line points={leftWavePoints}  stroke="rgba(255,255,255,0.22)" strokeWidth={2.5*sx} lineCap="round" tension={0.3} />
+      <Line points={rightWavePoints} stroke={color} strokeWidth={7*sx} lineCap="round" tension={0.3} />
+      <Line points={rightWavePoints} stroke="rgba(255,255,255,0.22)" strokeWidth={2.5*sx} lineCap="round" tension={0.3} />
+      <Line points={[lx, ly - ropeHeight, lx + (rx-lx)*0.5, ly - ropeHeight - 35*sy, rx, ly - ropeHeight]} stroke={color} strokeWidth={8*sx} tension={0.5} lineCap="round" />
+      <Line points={[lx, ly - ropeHeight, lx + (rx-lx)*0.5, ly - ropeHeight - 35*sy, rx, ly - ropeHeight]} stroke="rgba(255,255,255,0.22)" strokeWidth={2.5*sx} tension={0.5} lineCap="round" />
     </Group>
   );
 }
 
+// ─── Canvas boyutunu container'a göre ölçeklendiren hook ─────────────────────
+function useContainerSize(ref) {
+  const [size, setSize] = useState({ width: 520, height: 560 });
+
+  useEffect(() => {
+    if (!ref.current) return;
+
+    const update = (entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        if (width > 0 && height > 0) {
+          setSize({ width: Math.floor(width), height: Math.floor(height) });
+        }
+      }
+    };
+
+    const observer = new ResizeObserver(update);
+    observer.observe(ref.current);
+
+    // İlk boyutu hemen oku
+    const { width, height } = ref.current.getBoundingClientRect();
+    if (width > 0 && height > 0) setSize({ width: Math.floor(width), height: Math.floor(height) });
+
+    return () => observer.disconnect();
+  }, [ref]);
+
+  return size;
+}
+
+// ─── Ana bileşen ──────────────────────────────────────────────────────────────
 export default function PreviewCanvas() {
-  const stageRef = useRef(null);
+  const stageRef       = useRef(null);
   const transformerRef = useRef(null);
-  const logoRef = useRef(null);
-  const containerRef = useRef(null);
+  const logoRef        = useRef(null);
+  const containerRef   = useRef(null);
 
   const {
     selectedBagModel,
@@ -260,33 +200,29 @@ export default function PreviewCanvas() {
     setCanvasRef,
   } = useConfiguratorStore();
 
-  // Canvas boyutları
-  const CANVAS_W = 520;
-  const CANVAS_H = 560;
+  // Container boyutunu dinamik olarak izle
+  const { width: CANVAS_W, height: CANVAS_H } = useContainerSize(containerRef);
 
-  // Bag modelini canvas'a sığdır
+  // Bag modelini canvas'a orantılı sığdır
   const [vbX, vbY, vbW, vbH] = selectedBagModel.viewBox.split(' ').map(Number);
-  const padding = 80; // ip için üstte boşluk
-  const availW = CANVAS_W - 40;
-  const availH = CANVAS_H - padding - 30;
-  const scale = Math.min(availW / vbW, availH / vbH) * 0.9;
-  const bagW = vbW * scale;
-  const bagH = vbH * scale;
+  const padding = Math.round(CANVAS_H * 0.14); // ip için üstte %14 boşluk
+  const availW  = CANVAS_W - Math.round(CANVAS_W * 0.08);
+  const availH  = CANVAS_H - padding - Math.round(CANVAS_H * 0.05);
+  const scale   = Math.min(availW / vbW, availH / vbH) * 0.9;
+  const bagW    = vbW * scale;
+  const bagH    = vbH * scale;
   const offsetX = (CANVAS_W - bagW) / 2;
   const offsetY = padding + (availH - bagH) / 2;
 
-  // Logo başlangıç pozisyonu (logoArea merkezine)
-  const logoArea = selectedBagModel.logoArea;
-  const logoCenterX = (logoArea.x + logoArea.width / 2) * scale + offsetX;
+  // Logo merkez pozisyonu
+  const logoArea    = selectedBagModel.logoArea;
+  const logoCenterX = (logoArea.x + logoArea.width  / 2) * scale + offsetX;
   const logoCenterY = (logoArea.y + logoArea.height / 2) * scale + offsetY;
 
   useEffect(() => {
-    if (stageRef.current) {
-      setCanvasRef(stageRef.current);
-    }
+    if (stageRef.current) setCanvasRef(stageRef.current);
   }, [setCanvasRef]);
 
-  // Logo seçildiğinde Transformer'ı bağla
   useEffect(() => {
     if (transformerRef.current && logoRef.current && logoVisible) {
       transformerRef.current.nodes([logoRef.current]);
@@ -309,7 +245,6 @@ export default function PreviewCanvas() {
     node.scaleY(1);
   }, [setLogoTransform, setLogoSize]);
 
-  // Logo başlangıç pozisyonunu ayarla (ilk yüklenmede)
   const logoInitX = logoX || logoCenterX - logoWidth / 2;
   const logoInitY = logoY || logoCenterY - logoHeight / 2;
 
@@ -317,8 +252,9 @@ export default function PreviewCanvas() {
     <div
       ref={containerRef}
       className="relative flex items-center justify-center w-full h-full"
+      style={{ minHeight: '280px' }}
     >
-      {/* Canvas arka plan dekorasyon */}
+      {/* Arka plan dekorasyon */}
       <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-slate-900/60 to-slate-800/40 backdrop-blur-sm border border-white/5" />
 
       {/* Grid pattern */}
@@ -331,70 +267,73 @@ export default function PreviewCanvas() {
         }}
       />
 
-      <Stage
-        ref={stageRef}
-        width={CANVAS_W}
-        height={CANVAS_H}
-        className="relative z-10 rounded-xl overflow-hidden"
-        style={{ background: 'transparent' }}
-      >
-        {/* Çanta katmanı */}
-        <Layer>
-          <BagLayer
-            model={selectedBagModel}
-            bagColor={selectedBagColor}
-            scale={scale}
-            offsetX={offsetX}
-            offsetY={offsetY}
-          />
-        </Layer>
-
-        {/* Logo katmanı (ip ile çanta arası) */}
-        <Layer>
-          {logoVisible && logoImageObj && (
-            <>
-              <KonvaImage
-                ref={logoRef}
-                image={logoImageObj}
-                x={logoInitX}
-                y={logoInitY}
-                width={logoWidth}
-                height={logoHeight}
-                rotation={logoRotation}
-                opacity={logoOpacity}
-                draggable
-                onDragEnd={handleLogoDragEnd}
-                onTransformEnd={handleLogoTransformEnd}
-              />
-              <Transformer
-                ref={transformerRef}
-                rotateEnabled={true}
-                borderStroke="#6366f1"
-                borderStrokeWidth={2}
-                anchorStroke="#6366f1"
-                anchorFill="#ffffff"
-                anchorSize={10}
-                anchorCornerRadius={3}
-                keepRatio={false}
-              />
-            </>
-          )}
-        </Layer>
-
-        {/* İp katmanı (en üstte) */}
-        <Layer>
-          {ropeVisible && (
-            <RopeLayer
-              ropeModel={selectedRopeModel}
-              ropeColor={selectedRopeColor}
-              bagModel={selectedBagModel}
+      {/* Konva Stage — tam container boyutunda */}
+      {CANVAS_W > 0 && CANVAS_H > 0 && (
+        <Stage
+          ref={stageRef}
+          width={CANVAS_W}
+          height={CANVAS_H}
+          className="relative z-10 rounded-xl overflow-hidden"
+          style={{ background: 'transparent' }}
+        >
+          {/* Çanta katmanı */}
+          <Layer>
+            <BagLayer
+              model={selectedBagModel}
+              bagColor={selectedBagColor}
               scale={scale}
               offsetX={offsetX}
               offsetY={offsetY}
             />
-          )}
-        </Layer>
-      </Stage>
+          </Layer>
+
+          {/* Logo katmanı */}
+          <Layer>
+            {logoVisible && logoImageObj && (
+              <>
+                <KonvaImage
+                  ref={logoRef}
+                  image={logoImageObj}
+                  x={logoInitX}
+                  y={logoInitY}
+                  width={logoWidth}
+                  height={logoHeight}
+                  rotation={logoRotation}
+                  opacity={logoOpacity}
+                  draggable
+                  onDragEnd={handleLogoDragEnd}
+                  onTransformEnd={handleLogoTransformEnd}
+                />
+                <Transformer
+                  ref={transformerRef}
+                  rotateEnabled={true}
+                  borderStroke="#6366f1"
+                  borderStrokeWidth={2}
+                  anchorStroke="#6366f1"
+                  anchorFill="#ffffff"
+                  anchorSize={10}
+                  anchorCornerRadius={3}
+                  keepRatio={false}
+                />
+              </>
+            )}
+          </Layer>
+
+          {/* İp katmanı */}
+          <Layer>
+            {ropeVisible && (
+              <RopeLayer
+                ropeModel={selectedRopeModel}
+                ropeColor={selectedRopeColor}
+                bagModel={selectedBagModel}
+                scale={scale}
+                offsetX={offsetX}
+                offsetY={offsetY}
+              />
+            )}
+          </Layer>
+        </Stage>
+      )}
 
       {/* Boyut etiketi */}
       <div className="absolute bottom-3 right-4 text-xs text-slate-500 font-mono">

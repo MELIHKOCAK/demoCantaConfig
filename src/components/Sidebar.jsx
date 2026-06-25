@@ -153,7 +153,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <div className="h-full flex flex-col bg-slate-900/80 backdrop-blur-xl border-r border-white/5">
+    <div className="h-full w-full flex flex-col bg-slate-900/80 backdrop-blur-xl border-r border-white/5">
       {/* Logo / Başlık */}
       <div className="p-5 border-b border-white/5">
         <div className="flex items-center gap-3">
